@@ -1,0 +1,320 @@
+\documentclass[12pt, a4paper]{article}
+
+% --- PACKAGES FOR XELATEX ---
+\usepackage{fontspec}              % Required for XeLaTeX (replaces inputenc/fontenc)
+\usepackage[margin=1in]{geometry}  % 1-inch margins
+\usepackage{graphicx}              % For including images
+\usepackage{hyperref}              % For clickable links
+\usepackage{setspace}              % For 1.5 line spacing
+\usepackage{fancyhdr}              % For headers/footers
+\usepackage{float}                 % For placing figures [H]
+\usepackage{listings}              % For code snippets
+\usepackage{xcolor}                % For code styling
+\usepackage{tabularx}              % For better tables
+\usepackage{booktabs}              % For professional tables
+\usepackage{caption}               % Required for \caption with [H] floats
+
+% --- HYPERLINK SETUP ---
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={Multi-Class Deepfake Classification Report},
+    pdfauthor={Kent Wong Kai Kiat},
+}
+
+% --- PAGE STYLE & SPACING ---
+\onehalfspacing
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Kent Wong Kai Kiat (25190048)}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- CODE LISTING STYLE ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.95}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+% --- TITLE ---
+\title{
+    \vspace{2cm}
+    \textbf{Multi-Class Classification of Deepfake Generation Techniques: Implementation and Evaluation of a Deep Neural Network} \\
+    \large Assessment 2 - Final Report \\
+    \vspace{0.5cm}
+    \large CMP6232: Deep Neural Networks and Ethics
+}
+\author{
+    Kent Wong Kai Kiat \\
+    Student ID: 25190048
+}
+\date{November 15, 2025}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% --- ABSTRACT ---
+\begin{abstract}
+\noindent
+The proliferation of deepfake media presents a significant and growing ethical threat, necessitating robust detection tools. This report details the successful implementation and evaluation of a deep learning model designed for \textbf{6-class classification} of facial manipulation techniques. A state-of-the-art Xception architecture, utilizing transfer learning and full fine-tuning, was trained on the \textit{FaceForensics++ (FF++)} dataset. The model achieved a high validation accuracy of \textbf{92.34\%} on its training distribution. However, during the full evaluation, a critical flaw was discovered: when the identical model was tested against the unseen, higher-quality \textit{Celeb-DF} dataset, its performance collapsed to \textbf{34.94\%}. This 62.2\% relative accuracy drop provides a strong empirical demonstration of the generalization failure discussed in contemporary deepfake literature, underscoring the urgent need for highly robust and generalized models to counter the advancing "arms race" in generative AI.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% --- SECTION 1: INTRODUCTION ---
+\section{Introduction}
+My initial encounter with deepfake technology was harmless: entertaining videos of "Tom Cruise" on social media (Wong, 2025, Proposal). However, this quickly gave way to a deeper realization of the technology's malicious potential, demonstrated by public service announcements using manipulated videos of figures like Barack Obama to warn against political misinformation. The most concerning use involves the creation of non-consensual pornographic material, representing a severe invasion of privacy primarily targeting women.
+
+The primary objective of this project, aligned with the core principles of the Deep Neural Networks and Ethics module, was to develop a deep learning model capable of distinguishing not only between real and artificial facial images, but also identifying the specific manipulation technique used (Wong, 2025, Proposal). This requires solving a \textbf{multi-class classification problem} rather than simple binary detection, contributing meaningfully to the fight against the misuse of this technology.
+
+This report documents the implementation and initial evaluation of an Xception-based Convolutional Neural Network (CNN) designed to achieve this multi-class objective. While the model successfully met the goal of achieving high accuracy on its target dataset, a stringent external evaluation revealed a crucial and endemic limitation inherent to current deepfake detection systems.
+
+The structure of this report follows the rigorous process established in the methodology: Section~\ref{sec:problem} details the problem and datasets. Section~\ref{sec:method} outlines the architecture and training procedures. Section~\ref{sec:results} presents the experimental results and the subsequent discovery of the generalization flaw. Finally, Section~\ref{sec:summary} discusses the project's limitations, ethical consequences, and the necessary future work to overcome the identified vulnerabilities.
+
+% --- SECTION 2: PROBLEM STATEMENT ---
+\section{Problem Statement}
+\label{sec:problem}
+\subsection{Dataset and the Multi-Class Problem}
+The core task, based on the original proposal, is a \textbf{6-class classification problem} designed to attribute the specific deepfake generation technique used (Wong, 2025, Proposal). The classes are: \textit{Original}, \textit{Deepfakes}, \textit{Face2Face}, \textit{FaceSwap}, \textit{NeuralTextures}, and \textit{FaceShifter}. This project, therefore, delves beyond simple binary detection (Real vs. Fake) into forensic attribution.
+
+The implementation relies on two distinct datasets:
+
+\begin{itemize}
+\item \textbf{FaceForensics++ (FF++):} This benchmark dataset was used for all training and validation. It contains over 29,900 cropped and aligned facial frames, intentionally balanced across the 6 classes (approximately 5,000 frames per class) to minimize initial class bias (Wong, 2025, Notebook 2). Frames were utilized at the high-quality c23 compression level (Wong, 2025, Proposal).
+\item \textbf{Celeb-DF (v2):} This unseen dataset, featuring higher-quality and more challenging manipulations (Li et al., 2020), was reserved solely for cross-dataset testing to evaluate the model's robustness and real-world applicability.
+\end{itemize}
+
+\subsection{Related Work and The Generalization Challenge}
+The field of deepfake detection has rapidly evolved, with advanced Deep Neural Networks (DNNs) overtaking traditional feature engineering methods. The Xception architecture, in particular, was demonstrated to be highly effective in the original FF++ benchmarking paper (Rössler et al., 2019), achieving high accuracy and establishing a strong baseline. This informed the architectural choice for this implementation.
+
+However, subsequent research identified a critical flaw: models achieving high accuracy on benchmarks like FF++ often fail when tested against novel, unseen deepfakes. This is the \textbf{generalization problem}. The consensus is that models overfit to specific technical "artifacts" (like visible blurring or masking errors) inherent to the generation process used in that single dataset. Tolosana et al. (2020) highlighted this as a persistent "low generalization capability" across the industry. The utilization of the Celeb-DF dataset was planned specifically to test this known vulnerability and assess the true forensic capability of the implemented model.
+
+% --- SECTION 3: PROPOSED METHOD ---
+\section{Proposed Method}
+\label{sec:method}
+\subsection{Data Preparation and Pre-processing}
+The entire implementation, built on the plan defined in Assignment 1, was executed within the Keras framework using TensorFlow v2.18.0 on a dual-NVIDIA Tesla T4 GPU environment (Wong, 2025, Notebook 2).
+
+\begin{enumerate}
+    \item \textbf{Splitting:} The FF++ dataset (29,944 images) was initially split into an 80\% training set (23,955 samples) and a 20\% validation set (5,989 samples) using a stratified split to ensure proportional representation of the 6 manipulation classes in both sets (Wong, 2025, Notebook 2).
+    \item \textbf{Data Generators:} The Keras \texttt{ImageDataGenerator} was employed for efficient on-the-fly image processing. Images were resized to $299 \times 299$ pixels, the native input size for the Xception architecture. Pixels were normalized to the range [0, 1] through a \texttt{rescale=1./255} operation. Minimal data augmentation (\texttt{horizontal\_flip=True}) was applied exclusively to the training set (Wong, 2025, Notebook 2).
+\end{enumerate}
+
+\subsection{Model Architecture and Fine-Tuning Strategy}
+\label{sec:architecture_detail}
+The Xception model was chosen due to its deep separability convolutions, which are computationally efficient while retaining high representational power.
+
+\begin{enumerate}
+    \item \textbf{Transfer Learning: Full Fine-Tuning:} The Xception base layers were loaded with weights pre-trained on ImageNet. Crucially, the entire model was set to \texttt{trainable=True} to allow \textbf{full fine-tuning} of all 21.8 million parameters. Full fine-tuning was selected over feature extraction (freezing layers) because the target domain (Deepfakes) differs significantly from the original domain (ImageNet), and the large dataset size ($\sim$24,000 training images) justified adapting deeper layer feature representations.
+    \item \textbf{Custom Head (Classifier):} The classification head was engineered to manage the 6-class output:
+    \begin{itemize}
+        \item A \texttt{GlobalAveragePooling2D} layer was used immediately following the Xception base. This was chosen over a standard \texttt{Flatten} layer to significantly reduce the parameter count and mitigate overfitting, as planned in the original proposal.
+        \item A \texttt{Dense} layer (512 units) with 'relu' activation and a \texttt{Dropout(0.5)} layer were included for regularization.
+        \item A final \texttt{Dense} layer with 6 output units and 'softmax' activation provided the probability distribution across the multi-classes (Wong, 2025, Notebook 2).
+    \end{itemize}
+    \item \textbf{Compilation:} The model was compiled using the \textbf{Adam optimizer} and the \textbf{categorical crossentropy loss function}. A very low learning rate of $\mathbf{1 \times 10^{-5}}$ was used, a vital technique in full fine-tuning to prevent the rapid overwriting and destruction of the ImageNet-derived foundational weights.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python, caption={Python code snippet demonstrating full fine-tuning setup.}, label={lst:model_setup}]
+def create_multiclass_model(num_classes=6):
+    base_model = Xception(weights='imagenet', include_top=False, input_shape=(299, 299, 3))
+    base_model.trainable = True # Full Fine-Tuning Strategy
+
+    x = base_model.output
+    x = GlobalAveragePooling2D()(x) # Parameter reduction method
+    x = Dense(512, activation='relu')(x)
+    x = Dropout(0.5)(x)
+    predictions = Dense(num_classes, activation='softmax')(x)
+
+    model = Model(inputs=base_model.input, outputs=predictions)
+    return model
+\end{lstlisting}
+
+% --- SECTION 4: EXPERIMENTAL RESULTS ---
+\section{Experimental Results}
+\label{sec:results}
+\subsection{Experiment 1: Multi-Class Training and Convergence}
+The model was trained for 10 epochs. The \texttt{EarlyStopping} callback monitored validation loss, restoring the model's best weights from \textbf{Epoch 8} (Table~\ref{tab:train_log}).
+
+\begin{table}[H]
+    \centering
+    \caption{Training log for the 6-class model on FF++ (Epochs 1--10) (Wong, 2025, Notebook 2).}
+    \label{tab:train_log}
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Epoch} & \textbf{Accuracy} & \textbf{Loss} & \textbf{Val Accuracy} & \textbf{Val Loss} \\ \midrule
+    1/10 & 0.4962 & 1.2980 & 0.7410 & 0.7153 \\
+    4/10 & 0.9029 & 0.2793 & 0.9003 & 0.2773 \\
+    7/10 & 0.9595 & 0.1237 & 0.9133 & 0.2442 \\
+    \textbf{9/10} & 0.9767 & 0.0741 & \textbf{0.9234} & \textbf{0.2415} \\
+    10/10 & 0.9795 & 0.0622 & 0.9190 & 0.2574 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Analysis of Training History}
+The learning curves (Figure~\ref{fig:train_plot}) show a strong initial learning phase and satisfactory convergence. The training accuracy reached nearly $98\%$ by Epoch 10, significantly surpassing the final validation accuracy of $\mathbf{92.34\%}$. This divergence is expected, indicating that while the model has a minor tendency toward overfitting to the training data, the validation performance is robust. Critically, the training was halted early, meaning the model may still possess unused capacity for performance improvement if trained for a longer duration.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{phase1_training_history.png}
+    \caption{Model Accuracy and Loss for 6-Class Model on FF++ (Wong, 2025, Notebook 2).}
+    \label{fig:train_plot}
+\end{figure}
+
+\subsection{Evaluation on FaceForensics++ (FF++)}
+The model successfully met the multi-class implementation objective by achieving an overall validation accuracy of \textbf{92.34\%} on the FF++ dataset (Table~\ref{tab:ff_report}).
+
+\begin{table}[H]
+    \centering
+    \caption{Classification Report for 6-Class Model on FF++ Validation Set (Wong, 2025, Notebook 2).}
+    \label{tab:ff_report}
+    \begin{tabular}{lrrrr}
+    \toprule
+    \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\ \midrule
+    Deepfakes & 0.9726 & 0.9648 & 0.9687 & 994 \\
+    Face2Face & 0.9642 & 0.9700 & 0.9671 & 1000 \\
+    FaceShifter & 0.9616 & 0.9780 & 0.9697 & 998 \\
+    FaceSwap & 0.9725 & 0.9550 & 0.9636 & 999 \\
+    NeuralTextures & 0.8307 & 0.8789 & 0.8541 & 999 \\
+    Original & 0.8400 & 0.7938 & 0.8163 & 999 \\
+    \midrule
+    \textbf{Accuracy} & & & \textbf{0.9234} & \textbf{5989} \\
+    Macro Avg & 0.9236 & 0.9234 & 0.9232 & 5989 \\
+    Weighted Avg & 0.9236 & 0.9234 & 0.9232 & 5989 \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+The results show a stark contrast in performance across classes:
+\begin{itemize}
+\item \textbf{Strong Performance (Attribution):} The model achieved high F1-scores ($\geq 0.96$) for four of the five principal manipulation techniques, confirming its strong ability to distinguish between different methods.
+\item \textbf{Weak Performance (Reliability):} The lowest \textbf{Recall} was 0.7938 on the \textit{Original} class. This indicates that roughly $20\%$ of authentic videos were falsely flagged as manipulated (False Positives), severely undermining the model's trustworthiness in a forensic setting.
+\end{itemize}
+
+\subsection{Key Finding: Generalization Failure on Unseen Data}
+The cross-dataset evaluation against the unseen \texttt{Celeb-DF} test set confirmed a critical issue that compromises the model's deployability.
+
+\begin{table}[H]
+    \centering
+    \caption{Generalization Performance Comparison on Seen vs. Unseen Data (Wong, 2025, Notebook 2).}
+    \label{tab:gen_fail}
+    \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Dataset} & \textbf{Accuracy} & \textbf{Note} \\ \midrule
+    FaceForensics++ (Seen) & 0.9234 & Expected High Score (Internal Validation) \\
+    Celeb-DF (Unseen) & 0.3494 & \textbf{Critical Failure (External Validation)} \\
+    \midrule
+    \textbf{Accuracy Drop} & \textbf{0.5740} & \textbf{(62.2\% Relative Drop)} \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+The model's accuracy \textbf{collapsed to $34.94\%$} on the Celeb-DF test set. This $\mathbf{62.2\%}$ relative drop is a severe demonstration of the generalization problem (Tolosana et al., 2020). The high accuracy achieved internally was an indicator of the model learning superficial artifacts rather than robust features, rendering the multi-class model unusable for real-world digital forensics.
+
+% --- SECTION 5: SUMMARY ---
+\section{Summary}
+\label{sec:summary}
+\subsection{Main Findings}
+The project successfully implemented the initial goal of creating a multi-class deepfake classifier, achieving \textbf{$92.34\%$ accuracy} on the FF++ dataset. The strong F1-scores across manipulation classes confirmed its potential for forensic attribution. However, the comprehensive evaluation against the unseen Celeb-DF data confirmed the critical vulnerability of current deep learning detectors: the generalization gap. The $\mathbf{62.2\%}$ accuracy drop on the Celeb-DF dataset confirms the failure of the model to generalize its learned features.
+
+\subsection{Limitations and Future Work (Phase 2 Plan)}
+The current model's implementation confirmed that although performance on the FF++ validation set could likely be pushed higher through a longer training schedule, the training duration was limited to 10 epochs due to \textbf{computational constraints}. Training the large Xception network for multiple hours often resulted in time-out errors, preventing a full optimization of its initial capacity.
+
+Despite the potential for minor internal improvement, the generalization issue remains the fundamental problem. The clear and necessary future work is the implementation of the planned \textbf{Phase 2: Robust Binary Classifier} approach, designed specifically as a defense against generalization failure.
+
+\begin{enumerate}
+    \item \textbf{Simplified Objective:} Shifting the task to binary (Real/Fake) classification to focus all model capacity on learning manipulation features, rather than attribution.
+    \item \textbf{Aggressive Data Augmentation:} Training a new Xception model using aggressive augmentation (simulated JPEG compression, Gaussian blur, and noise) to force the model to ignore superficial FF++ artifacts and learn deep, structural traces of manipulation that are invariant across different datasets (Wong, 2025, Notebook 2).
+\end{enumerate}
+This planned approach offers the strongest methodological path toward developing a robust detector capable of resisting the ethical challenges posed by the advancing "arms race" in generative AI.
+
+% --- REFERENCES ---
+\newpage
+\begin{thebibliography}{9}
+\bibitem{li2020celeb}
+Li, Y., Yang, X., Sun, P., Qi, H. and Lyu, S. (2020) 'Celeb-DF: A Large-Scale Challenging Dataset for DeepFake Forensics'. \textit{In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}.
+
+\bibitem{rossler2019faceforensics}
+Rössler, A., Cozzolino, D., Verdoliva, L., Riess, C., Thies, J. and Nie\ss ner, M. (2019) 'FaceForensics++: Learning to Detect Manipulated Facial Images'. \textit{In Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)}.
+
+\bibitem{tolosana2020deepfakes}
+Tolosana, R., Vera-Rodriguez, R., Fierrez, J., Morales, A. and Ortega-Garcia, J. (2020) 'DeepFakes and Beyond: A Survey of Face Manipulation and Fake Detection'. \textit{Information Fusion}, 64, pp.~1--31.
+
+\bibitem{wong2025proposal}
+Wong, K. (2025) \textit{Multi-Class Classification of Deepfake Generation Techniques}. Assessment 1 Proposal. CMP6232. Birmingham City University.
+
+\bibitem{wong2025notebook2}
+Wong, K. (2025) \textit{dlnn-assignment-2 (2).ipynb}. Assessment 2 Jupyter Notebook. CMP6232. Birmingham City University.
+\end{thebibliography}
+
+% --- APPENDIX ---
+\newpage
+\appendix
+\section{Appendix: Python Implementation Code}
+This appendix contains the complete Python code used for the experiments, executed in a Kaggle environment with TensorFlow 2.18.0.
+
+\begin{lstlisting}[language=Python, caption={Sample model training code.}, label={lst:full_code}]
+import tensorflow as tf
+from tensorflow.keras.applications import Xception
+from tensorflow.keras.layers import Dense, GlobalAveragePooling2D, Dropout
+from tensorflow.keras.models import Model
+
+# Model creation (Full Fine-Tuning Strategy)
+def create_multiclass_model(num_classes=6):
+    base_model = Xception(
+        weights='imagenet',
+        include_top=False,
+        input_shape=(299, 299, 3)
+    )
+    base_model.trainable = True
+
+    x = GlobalAveragePooling2D()(base_model.output)
+    x = Dense(512, activation='relu')(x)
+    x = Dropout(0.5)(x)
+    predictions = Dense(num_classes, activation='softmax')(x)
+
+    model = Model(inputs=base_model.input, outputs=predictions)
+    return model
+
+# Compile model
+model = create_multiclass_model()
+model.compile(
+    optimizer=tf.keras.optimizers.Adam(learning_rate=1e-5),
+    loss='categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# Training execution was handled by the notebook environment using ImageDataGenerators.
+
+# Evaluation on Celeb-DF involved predicting 6 classes and re-mapping outputs to binary:
+# celebdif_pred_binary = np.where(y_pred_classes == original_class_idx, 0, 1)
+
+# Final evaluation results are presented in Section 4.
+\end{lstlisting}
+
+\end{document}
