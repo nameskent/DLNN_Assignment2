@@ -8,10 +8,41 @@ This repository implements a controlled experiment to prove a critical hypothesi
 
 **Hypothesis**: A multi-class deepfake detector trained on FF++ will achieve high accuracy (>90%) on its validation set but will catastrophically fail (<60% accuracy) when tested on an unseen dataset (Celeb-DF), demonstrating dataset-specific overfitting rather than learning general "fakeness" patterns.
 
+## 🚀 Quick Start with Jupyter Notebooks (Recommended)
+
+This project includes **interactive Jupyter notebooks** that guide you through the entire experiment step-by-step:
+
+1. **01_data_exploration.ipynb** - Explore and visualize both datasets
+2. **02_train_multiclass.ipynb** - Train the 6-class model (demonstrates the problem)
+3. **03_evaluate_generalization.ipynb** - Evaluate and show the generalization failure
+4. **04_train_binary_solution.ipynb** - Train the binary model with augmentation (the solution)
+5. **05_final_comparison.ipynb** - Compare all results and draw conclusions
+
+**To get started**:
+```bash
+cd notebooks
+jupyter notebook
+# Open 01_data_exploration.ipynb and follow along!
+```
+
+The notebooks include:
+- ✓ Clear explanations and markdown documentation
+- ✓ Step-by-step code execution
+- ✓ Inline visualizations
+- ✓ Interactive result analysis
+
+**Alternatively**, you can use the command-line scripts (see [Manual Execution](#manual-execution) below).
+
 ## Project Structure
 
 ```
 DLNN_Assignment2/
+├── notebooks/                   # 📓 Jupyter notebooks (RECOMMENDED)
+│   ├── 01_data_exploration.ipynb
+│   ├── 02_train_multiclass.ipynb
+│   ├── 03_evaluate_generalization.ipynb
+│   ├── 04_train_binary_solution.ipynb
+│   └── 05_final_comparison.ipynb
 ├── configs/
 │   └── config.yaml              # Experiment configuration
 ├── src/
@@ -30,11 +61,11 @@ DLNN_Assignment2/
 │   ├── checkpoints/            # Saved model weights
 │   ├── plots/                  # Confusion matrices and visualizations
 │   └── metrics/                # Evaluation results (JSON)
-├── train_multiclass.py         # Train 6-class model (demonstrates problem)
-├── train_binary.py             # Train binary model (solution approach)
-├── evaluate.py                 # Cross-dataset evaluation script
-├── compare_results.py          # Results comparison and analysis
-├── quick_start.sh              # Automated experiment runner
+├── train_multiclass.py         # Train 6-class model (CLI version)
+├── train_binary.py             # Train binary model (CLI version)
+├── evaluate.py                 # Cross-dataset evaluation (CLI version)
+├── compare_results.py          # Results comparison (CLI version)
+├── quick_start.sh              # Automated experiment runner (CLI)
 ├── requirements.txt            # Python dependencies
 └── README.md                   # This file
 ```

@@ -28,7 +28,8 @@ env/
 
 # Jupyter Notebook
 .ipynb_checkpoints
-*.ipynb
+# Keep experiment notebooks in notebooks/ directory
+!notebooks/*.ipynb
 
 # PyTorch
 *.pt
