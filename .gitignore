@@ -35,9 +35,9 @@ env/
 *.pth
 *.ckpt
 
-# Data directories
-data/
-datasets/
+# Data directories (only at root level)
+/data/
+/datasets/
 *.zip
 *.tar.gz
 *.h5
