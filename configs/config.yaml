@@ -1,0 +1,61 @@
+# Deepfake Generalization Experiment Configuration
+
+# Data paths (update these with your Kaggle dataset paths)
+data:
+  ff_train: "data/faceforensics/train"  # FF++ training set
+  ff_val: "data/faceforensics/val"      # FF++ validation set
+  celeb_df_test: "data/celebdf/test"    # Celeb-DF test set
+
+# Model configuration
+model:
+  name: "xception"
+  num_classes: 6  # Original + 5 fake types
+  pretrained: true
+
+# Training configuration
+training:
+  batch_size: 32
+  num_epochs: 10
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+  num_workers: 4
+  save_dir: "results/checkpoints"
+
+# Optimizer
+optimizer:
+  type: "adam"
+  betas: [0.9, 0.999]
+
+# Scheduler
+scheduler:
+  type: "step"
+  step_size: 5
+  gamma: 0.1
+
+# Class labels
+classes:
+  - "Original"
+  - "Fake_DeepFakes"
+  - "Fake_Face2Face"
+  - "Fake_FaceSwap"
+  - "Fake_NeuralTextures"
+  - "Fake_FaceShifter"
+
+# Image preprocessing
+image:
+  size: 299  # Xception input size
+  mean: [0.5, 0.5, 0.5]
+  std: [0.5, 0.5, 0.5]
+
+# Augmentation (simple)
+augmentation:
+  horizontal_flip: 0.5
+
+# Binary model configuration (for solution approach)
+binary:
+  num_classes: 2
+  augmentation:
+    jpeg_quality: [30, 100]
+    blur_limit: 7
+    noise_scale: 0.1
+    resize_scale: [0.8, 1.2]
